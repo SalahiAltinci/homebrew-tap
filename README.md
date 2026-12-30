@@ -15,3 +15,7 @@ brew trust --formula salahialtinci/tap/terminaltor
 ```
 
 `brew upgrade` brings new versions.
+
+## Building on your own Mac
+
+GitHub sometimes has no free Mac for a long time. `scripts/mac-runner.sh` lets the Mac of the repository owner build the next pull request in a virtual machine, and deletes the machine afterwards.
