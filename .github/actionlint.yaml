@@ -1,0 +1,4 @@
+# The variables that the workflows may use. `brew style` checks it.
+config-variables:
+  # Set by scripts/mac-runner.sh while it runs.
+  - MAC_RUNNER
