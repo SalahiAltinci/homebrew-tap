@@ -8,8 +8,8 @@ class Terminaltor < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/salahialtinci/tap"
-    manifest_sha256 "5d3fa8ef5cc5dfada29e3aa9686a86c7309f006de09ce98080ded83c7b95166a"
-    sha256 cellar: :any_skip_relocation, arm64_tahoe: "6f9e36e84dab2dbd46eb851eb644cceb29b19aacee945547eaecd1ba2236863a"
+    manifest_sha256 "1b3d9337bf0c7e1d9d0995d2b078c372593bade0a8b029d498117c5b8e65cc9d"
+    sha256 cellar: :any_skip_relocation, arm64_tahoe: "1107ca438c05090209778de1738b323354f4b22b7f9b8880d59ba77fc178d0d0"
   end
 
   depends_on "rust" => :build
