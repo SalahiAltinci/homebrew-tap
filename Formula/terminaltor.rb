@@ -6,6 +6,12 @@ class Terminaltor < Formula
   license "MIT"
   head "https://github.com/SalahiAltinci/terminaltor.git", branch: "main"
 
+  bottle do
+    root_url "https://ghcr.io/v2/salahialtinci/tap"
+    manifest_sha256 "dabf7f15d61e233fb1253f9fa87a8dc61cc58e467269495b0154185dd59b2ec5"
+    sha256 cellar: :any_skip_relocation, arm64_tahoe: "aaef7526b51df6ace520ed7d47ec79bb63e4064a49a8f658c1a4b6cc13be6f46"
+  end
+
   depends_on "rust" => :build
   depends_on macos: :ventura
 
