@@ -2,9 +2,12 @@
 # Lets this Mac build the next pull request of the repository owner, instead of waiting for
 # one of GitHub's Macs. Start it, then open the pull request. Ctrl+C stops it at any time.
 #
-# The build runs in a fresh virtual machine with macOS 26, which cannot see the files of
-# this Mac. It takes one job, then the machine is deleted. Everybody else's pull requests
-# keep using GitHub's Macs, see `runs-on` in .github/workflows/tests.yml.
+# The build runs in a fresh virtual machine with macOS 26. Of this Mac's files it only sees
+# copies of a few Homebrew packages. It takes one job, then the machine is deleted. Everybody
+# else's pull requests keep using GitHub's Macs, see `runs-on` in .github/workflows/tests.yml.
+#
+# With `--download` it only downloads the big packages for the next build, for example while
+# you have fast internet.
 #
 # Needs `brew install openai/tools/tart` and `gh auth login`. The first start downloads 27 GB.
 set -euo pipefail
@@ -15,7 +18,6 @@ clean=macos-26-clean
 minutes_without_job=10
 # Not predictable, so a workflow cannot ask for this Mac in advance.
 name=mac-$(openssl rand -hex 8)
-log=$(mktemp -t mac-runner)
 
 say() { printf '\033[1m%s\033[0m\n' "$*"; }
 
@@ -31,11 +33,9 @@ clean_up()
   # Still there if it never got a job.
   gh api "repos/${repo}/actions/runners" --jq ".runners[] | select(.name == \"${name}\") | .id" |
     while read -r id; do gh api -X DELETE "repos/${repo}/actions/runners/${id}"; done || true
-  rm -f "${log}"
+  rm -rf "${log}" "${packages}"
   say "The virtual machine is deleted, and this Mac takes no more jobs."
 }
-trap clean_up EXIT
-trap 'exit 130' INT TERM HUP
 
 machines="$(tart list --quiet)"
 if ! grep -qx "${clean}" <<<"${machines}"
@@ -44,10 +44,27 @@ then
   tart clone "${image}" "${clean}"
 fi
 
+# Rust and LLVM are more than 500 MB, and every machine starts without them. The Homebrew of
+# this Mac keeps them between the builds, and its `brew cleanup` deletes old versions.
+say "Downloading Rust, if there is a new version"
+for_machine=(--os=tahoe --arch=arm)
+dependencies="$(brew deps "${for_machine[@]}" rust)"
+formulae=(rust)
+while read -r formula; do formulae+=("${formula}"); done <<<"${dependencies}"
+brew fetch --quiet "${for_machine[@]}" "${formulae[@]}"
+[[ "${1:-}" != "--download" ]] || exit 0
+
+log=$(mktemp -t mac-runner)
+packages=$(mktemp -d -t mac-runner)
+trap clean_up EXIT
+trap 'exit 130' INT TERM HUP
+brew --cache "${for_machine[@]}" "${formulae[@]}" |
+  while read -r file; do cp -c "${file}" "${packages}/"; done
+
 say "Starting the virtual machine"
 tart clone "${clean}" "${name}"
 tart set "${name}" --cpu 8 --memory 16384
-tart run --no-graphics --no-audio --no-clipboard "${name}" &
+tart run --no-graphics --no-audio --no-clipboard --dir="packages:${packages}:ro" "${name}" &
 caffeinate -i -w $$ &
 for _ in {1..90}
 do
@@ -80,6 +97,8 @@ in_machine='set -euo pipefail
 read -r url; read -r digest; read -r config
 # Belongs to Tart. `brew doctor` accepts no unknown libraries there, and no build needs it.
 sudo rm -f /usr/local/lib/TartMetalCapabilities.dylib
+mkdir -p ~/Library/Caches/Homebrew/downloads
+cp "/Volumes/My Shared Files/packages/"* ~/Library/Caches/Homebrew/downloads/
 mkdir ~/runner && cd ~/runner
 curl -fsSLo runner.tar.gz "$url"
 echo "${digest#sha256:}  runner.tar.gz" | shasum -a 256 -c -

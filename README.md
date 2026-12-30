@@ -18,4 +18,4 @@ brew trust --formula salahialtinci/tap/terminaltor
 
 ## Building on your own Mac
 
-GitHub sometimes has no free Mac for a long time. `scripts/mac-runner.sh` lets the Mac of the repository owner build the next pull request in a virtual machine, and deletes the machine afterwards.
+GitHub sometimes has no free Mac for a long time. `scripts/mac-runner.sh` lets the Mac of the repository owner build the next pull request in a virtual machine, and deletes the machine afterwards. `scripts/mac-runner.sh --download` only downloads the big packages for the next build, for example while you have fast internet.
