@@ -9,14 +9,9 @@ class Terminaltor < Formula
   depends_on "rust" => :build
   depends_on macos: :ventura
 
-  deny_network_access!
-
-  def fetch
-    system "cargo", "fetch", *std_cargo_fetch_args
-  end
-
+  # No separate `fetch` step: the build script of GPUI runs `cargo metadata`, which wants
+  # to look up packages that the build itself does not use.
   def install
-    ENV["CARGO_NET_OFFLINE"] = "true"
     ENV["CARGO_BUILD_JOBS"] = ENV.make_jobs.to_s
     system "./scripts/bundle.sh"
     prefix.install "dist/Terminaltor.app"
