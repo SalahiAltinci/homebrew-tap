@@ -1,8 +1,8 @@
 class Terminaltor < Formula
   desc "Drop-down terminal with tabs, splits and configurable shortcuts"
   homepage "https://github.com/SalahiAltinci/terminaltor"
-  url "https://github.com/SalahiAltinci/terminaltor/archive/refs/tags/v0.3.0.tar.gz"
-  sha256 "ce9cf5d18246d889567525592ff7518fe0578bbabe06aeefab660287cc35d0c8"
+  url "https://github.com/SalahiAltinci/terminaltor/archive/refs/tags/v0.3.1.tar.gz"
+  sha256 "b072e4efa6fa0e0839952be1e55465091a5e25c3698cd4203654d96b802d1896"
   license "MIT"
   head "https://github.com/SalahiAltinci/terminaltor.git", branch: "main"
 
