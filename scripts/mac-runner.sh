@@ -68,6 +68,8 @@ watchdog=$!
 # shellcheck disable=SC2016 # These variables belong to the virtual machine.
 in_machine='set -euo pipefail
 read -r url; read -r digest; read -r config
+# Belongs to Tart. `brew doctor` accepts no unknown libraries there, and no build needs it.
+sudo rm -f /usr/local/lib/TartMetalCapabilities.dylib
 mkdir ~/runner && cd ~/runner
 curl -fsSLo runner.tar.gz "$url"
 echo "${digest#sha256:}  runner.tar.gz" | shasum -a 256 -c -
