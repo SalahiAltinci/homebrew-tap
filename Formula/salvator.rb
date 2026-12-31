@@ -1,8 +1,8 @@
 class Salvator < Formula
   desc "Small, native torrent client"
   homepage "https://github.com/SalahiAltinci/salvator"
-  url "https://github.com/SalahiAltinci/salvator/archive/refs/tags/v0.2.0.tar.gz"
-  sha256 "7fa63598c10d7a6833d695aaec4e9de3a56e82160f2bfbf2dffd6e670def7d78"
+  url "https://github.com/SalahiAltinci/salvator/archive/refs/tags/v0.3.0.tar.gz"
+  sha256 "eef7374ff32c1f740799c596e0b7832a18c1cef7cf2cec68fd4fac93a5b11b29"
   license "MIT"
   head "https://github.com/SalahiAltinci/salvator.git", branch: "main"
 
