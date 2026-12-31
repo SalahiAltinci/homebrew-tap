@@ -8,8 +8,8 @@ class Salvator < Formula
 
   bottle do
     root_url "https://ghcr.io/v2/salahialtinci/tap"
-    manifest_sha256 "859c430fe4acb8cb5f6fb14f32f9bc01813069f6407d471c98ffdc6d8bf62414"
-    sha256 cellar: :any_skip_relocation, arm64_tahoe: "1134e0d608793b65864b5853bd610f10d889d346d7dbab4673958348db125d3d"
+    manifest_sha256 "5b366518930748cb5ca0eac59d60b465336bc079d0fe321d9a3d00c612a66899"
+    sha256 cellar: :any_skip_relocation, arm64_tahoe: "1a89c0fc50b8267ee8fd61818c0b9163d7b339ae7c542b160fe5f941cc37e9c3"
   end
 
   depends_on "rust" => :build
