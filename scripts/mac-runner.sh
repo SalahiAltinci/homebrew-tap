@@ -6,8 +6,8 @@
 # copies of a few downloads. It takes one job, then the machine is deleted. Everybody
 # else's pull requests keep using GitHub's Macs, see `runs-on` in .github/workflows/tests.yml.
 #
-# With `--download` it only downloads the big packages for the next build, for example while
-# you have fast internet.
+# With `--download` it only prepares the next build, for example while you have fast internet:
+# it downloads the big packages, and updates Homebrew in the saved virtual machine.
 #
 # Needs `brew install openai/tools/tart` and `gh auth login`. The first start downloads 27 GB.
 set -euo pipefail
@@ -34,8 +34,25 @@ clean_up()
   # Still there if it never got a job.
   gh api "repos/${repo}/actions/runners" --jq ".runners[] | select(.name == \"${name}\") | .id" |
     while read -r id; do gh api -X DELETE "repos/${repo}/actions/runners/${id}"; done || true
-  rm -rf "${log}" "${packages}"
+  rm -rf "${log:-}" "${packages:-}"
   say "The virtual machine is deleted, and this Mac takes no more jobs."
+}
+
+# Starts a new copy of the saved machine. Takes more options for `tart run`.
+start_machine()
+{
+  say "Starting the virtual machine"
+  tart clone "${clean}" "${name}"
+  tart set "${name}" --cpu 8 --memory 16384
+  tart run --no-graphics --no-audio --no-clipboard "$@" "${name}" &
+  machine=$!
+  caffeinate -i -w $$ &
+  for _ in {1..90}
+  do
+    tart exec "${name}" /usr/bin/true 2>/dev/null && break
+    sleep 2
+  done
+  tart exec "${name}" /usr/bin/sw_vers -productVersion
 }
 
 machines="$(tart list --quiet)"
@@ -74,28 +91,44 @@ then
   fi
   mv "${archive}.part" "${archive}"
 fi
-[[ "${1:-}" != "--download" ]] || exit 0
+
+trap clean_up EXIT
+trap 'exit 130' INT TERM HUP
+
+if [[ "${1:-}" == "--download" ]]
+then
+  # All branches, because the build fetches them too. The Ruby packages are for `brew test-bot`,
+  # whose cleanup keeps them. They turn on the developer mode, which a new user does not have.
+  # shellcheck disable=SC2016 # These variables belong to the virtual machine.
+  update='set -euo pipefail
+brew update
+git -C "$(brew --repository)" fetch --quiet --force --tags origin "+refs/heads/*:refs/remotes/origin/*"
+brew install-bundler-gems --add-groups=ast,audit,bottle,formula_test,livecheck,style
+brew developer off
+brew --version'
+  start_machine
+  say "Updating Homebrew in it"
+  tart exec "${name}" /bin/bash -lc "${update}"
+  # Shut down from the inside, so that everything is on the disk.
+  tart exec "${name}" /usr/bin/sudo /sbin/shutdown -h now || true
+  wait "${machine}"
+  # The old machine stays until here, in case something fails.
+  trap '' INT TERM HUP
+  tart delete "${clean}"
+  tart rename "${name}" "${clean}"
+  trap - EXIT
+  say "Ready for the next build."
+  exit 0
+fi
 
 log=$(mktemp -t mac-runner)
 packages=$(mktemp -d -t mac-runner)
-trap clean_up EXIT
-trap 'exit 130' INT TERM HUP
 mkdir "${packages}/homebrew"
 brew --cache "${for_machine[@]}" "${formulae[@]}" |
   while read -r file; do cp -c "${file}" "${packages}/homebrew/"; done
 cp -c "${archive}" "${packages}/runner.tar.gz"
 
-say "Starting the virtual machine"
-tart clone "${clean}" "${name}"
-tart set "${name}" --cpu 8 --memory 16384
-tart run --no-graphics --no-audio --no-clipboard --dir="packages:${packages}:ro" "${name}" &
-caffeinate -i -w $$ &
-for _ in {1..90}
-do
-  tart exec "${name}" /usr/bin/true 2>/dev/null && break
-  sleep 2
-done
-tart exec "${name}" /usr/bin/sw_vers -productVersion
+start_machine --dir="packages:${packages}:ro"
 
 say "Connecting it to ${repo} for one job"
 config=$(gh api -X POST "repos/${repo}/actions/runners/generate-jitconfig" \
@@ -117,6 +150,10 @@ read -r config
 packages="/Volumes/My Shared Files/packages"
 # Belongs to Tart. `brew doctor` accepts no unknown libraries there, and no build needs it.
 sudo rm -f /usr/local/lib/TartMetalCapabilities.dylib
+# Git waits very long for a connection that hangs. Like this it gives up after a minute, and the
+# build tries again.
+git config --global http.lowSpeedLimit 1000
+git config --global http.lowSpeedTime 60
 mkdir -p ~/Library/Caches/Homebrew/downloads
 cp "$packages/homebrew/"* ~/Library/Caches/Homebrew/downloads/
 mkdir ~/runner && cd ~/runner
