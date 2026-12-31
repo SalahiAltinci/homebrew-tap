@@ -6,6 +6,12 @@ class Salvator < Formula
   license "MIT"
   head "https://github.com/SalahiAltinci/salvator.git", branch: "main"
 
+  bottle do
+    root_url "https://ghcr.io/v2/salahialtinci/tap"
+    manifest_sha256 "56335252d6b1f74387a8c89bb24897dcf2be63fa2ca8f9977b8ffd7d06f14efa"
+    sha256 cellar: :any_skip_relocation, arm64_tahoe: "2f3c7b8d9f7ecd3a5ba818cea65b2da526369b7992de5bc312dc86e5f7975012"
+  end
+
   depends_on "rust" => :build
   depends_on macos: :ventura
 
